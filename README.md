@@ -66,6 +66,18 @@ Import replaces their list.
 The code is about 3,500 characters. Discord sends text that long as a
 `message.txt` file: open the file and copy it from there.
 
+## Updates
+
+From v1.3.0 the app updates itself. When a newer release is out, a banner
+shows up at the top: press **Update now** and it downloads the new version,
+swaps it in and restarts. Your links and settings stay as they are. It looks
+for updates when it starts and every 4 hours, and never updates during a
+**Get links** run. The only request it makes is to GitHub's public "latest
+release" page for this repository.
+
+Versions before 1.3.0 can't update themselves: download v1.3.0 once from
+[the releases page](../../releases/latest).
+
 ## Files next to the app
 
 | File | What's in it |

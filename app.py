@@ -22,6 +22,7 @@ import webview
 import uiautomation as auto
 
 import free_trial_links as core
+import updater
 
 CREATORS_FILE = os.path.join(core.APP_DIR, "creators.json")
 SETTINGS_FILE = os.path.join(core.APP_DIR, "settings.json")
@@ -158,6 +159,7 @@ class Api:
                              "expiration": core.OFFER_EXPIRATION,
                              "duration": core.TRIAL_DURATION},
                 "prefs": load_prefs(),
+                "version": updater.VERSION,
             }
 
     def set_pref(self, key, value):
@@ -324,6 +326,48 @@ class Api:
             save_creators(creators)
         return {"ok": True, "state": self.get_state()}
 
+    # --- updates (GitHub releases) ---
+    def check_update(self):
+        """{version, notes} when a newer release is out, else None."""
+        if not updater.can_update():
+            return None
+        try:
+            info = updater.check()
+        except Exception:
+            return None             # offline / GitHub unreachable: just skip
+        self._update = info
+        return {"version": info["version"], "notes": info["notes"]} if info else None
+
+    def install_update(self):
+        """Download the new version, then close; a helper swaps the exe and
+        starts the new one. Progress arrives as 'update' events."""
+        info = getattr(self, "_update", None)
+        if not info:
+            return {"ok": False, "error": "No update found."}
+        if self.busy():
+            return {"ok": False, "error": "Wait until Get links has finished."}
+
+        def job():
+            try:
+                last = [-1]
+
+                def progress(done, total):
+                    pct = int(done * 100 / total) if total else 0
+                    if pct != last[0]:
+                        last[0] = pct
+                        self._push("update", stage="download", pct=pct)
+
+                new = updater.download(info, progress)
+                self._push("update", stage="restart")
+                updater.swap_and_restart(new)
+                time.sleep(0.6)
+                self._window.destroy()
+            except Exception as e:
+                self._push("update", stage="error", error=str(e))
+
+        threading.Thread(target=job, daemon=True).start()
+        return {"ok": True}
+
     def busy(self):
         return self._worker is not None and self._worker.is_alive()
 
@@ -444,6 +488,12 @@ def focus_on_activate(win):
 
 
 def main():
+    # an update download that never got swapped in (e.g. PC shut down mid-way)
+    try:
+        if updater.can_update() and os.path.exists(sys.executable + ".new"):
+            os.remove(sys.executable + ".new")
+    except Exception:
+        pass
     api = Api()
     index = os.path.join(ui_dir(), "index.html")
     if not os.path.exists(index):

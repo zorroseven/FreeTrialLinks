@@ -174,6 +174,26 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [importing, setImporting] = useState(null)   // {text, preview} while the Import window is open
   const [selected, setSelected] = useState(() => new Set())   // creators ticked for "Get links"
+  const [update, setUpdate] = useState(null)   // {version, notes, stage?, pct?, error?} when a newer version is out
+
+  // look for a newer version on start, then every 4 hours
+  useEffect(() => {
+    if (!state) return
+    let alive = true
+    const look = async () => {
+      const u = await call('check_update')
+      if (alive && u) setUpdate((cur) => (cur?.stage ? cur : u))
+    }
+    const first = setTimeout(look, 1500)
+    const every = setInterval(look, 4 * 3600 * 1000)
+    return () => { alive = false; clearTimeout(first); clearInterval(every) }
+  }, [!!state])   // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function installUpdate() {
+    setUpdate((u) => ({ ...u, stage: 'download', pct: 0, error: null }))
+    const res = await call('install_update')
+    if (!res?.ok) setUpdate((u) => ({ ...u, stage: 'error', error: res?.error || 'Update failed' }))
+  }
 
   function toggleSelect(name) {
     setSelected((s) => {
@@ -256,6 +276,9 @@ export default function App() {
           break
         case 'state':
           setState(ev.state)
+          break
+        case 'update':
+          setUpdate((u) => ({ ...u, stage: ev.stage, pct: ev.pct ?? u?.pct, error: ev.error }))
           break
         default:
       }
@@ -388,7 +411,7 @@ export default function App() {
         <div className="brand">
           <div className="logo">{Icon.link}</div>
           <div>
-            <h1>Free Trial Links</h1>
+            <h1>Free Trial Links {state.version && <span className="version">v{state.version}</span>}</h1>
             <div className="chips">
               <span className="chip">{state.settings.limit}</span>
               <span className="chip">Offer {state.settings.expiration}</span>
@@ -442,6 +465,34 @@ export default function App() {
           )}
         </div>
       </header>
+
+      {/* update available */}
+      {update && (
+        <section className={`update ${update.stage === 'error' ? 'bad' : ''}`}>
+          <div className="update-icon">{Icon.download}</div>
+          <div className="update-text">
+            {update.stage === 'download' ? (
+              <><b>Downloading v{update.version}…</b> {update.pct ?? 0}%
+                <div className="bar"><div className="bar-fill" style={{ width: `${Math.max(update.pct ?? 0, 2)}%` }} /></div></>
+            ) : update.stage === 'restart' ? (
+              <b>Restarting into v{update.version}…</b>
+            ) : update.stage === 'error' ? (
+              <><b>Update didn’t work:</b> {update.error}</>
+            ) : (
+              <><b>Version {update.version} is out</b>{update.notes ? <span className="update-notes"> - {update.notes}</span> : null}</>
+            )}
+          </div>
+          {(!update.stage || update.stage === 'error') && (
+            <>
+              <button className="btn primary small" onClick={installUpdate} disabled={running}
+                title={running ? 'Wait until Get links has finished' : 'Download it and restart - your links stay'}>
+                {update.stage === 'error' ? 'Try again' : 'Update now'}
+              </button>
+              <button className="update-later" onClick={() => setUpdate(null)}>Later</button>
+            </>
+          )}
+        </section>
+      )}
 
       {/* stats */}
       <section className={`stats${hideFree ? ' three' : ''}`}>
