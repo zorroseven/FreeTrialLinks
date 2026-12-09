@@ -422,6 +422,27 @@ def dark_title_bar():
             dwm.DwmSetWindowAttribute(h, attr, ctypes.byref(v), ctypes.sizeof(v))
 
 
+def focus_on_activate(win):
+    """Coming back to the app from another window, Windows activates the
+    window frame but not the web page inside it, so the page used the first
+    click only to take focus and dropped it (a button needed two clicks).
+    Hand focus to the page whenever the window is activated."""
+    try:
+        from System import EventHandler
+        form = win.native
+        view = form.browser.webview
+
+        def on_activated(sender, args):
+            try:
+                view.Focus()
+            except Exception:
+                pass
+
+        form.Activated += EventHandler(on_activated)
+    except Exception:
+        pass
+
+
 def main():
     api = Api()
     index = os.path.join(ui_dir(), "index.html")
@@ -431,6 +452,7 @@ def main():
                                 min_size=(760, 600), background_color="#0e0e11")
     api._window = win
     win.events.shown += dark_title_bar
+    win.events.shown += lambda: focus_on_activate(win)
     # http_server: Chromium won't run the page's module scripts from file://
     webview.start(debug="--debug" in sys.argv, http_server=True)
 
