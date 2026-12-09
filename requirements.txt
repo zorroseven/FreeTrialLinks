@@ -1,0 +1,3 @@
+﻿uiautomation
+pywebview
+pyinstaller

@@ -1,0 +1,15 @@
+﻿.venv/
+build/
+dist/
+__pycache__/
+*.pyc
+*.spec
+*.exe
+@AutomationLog.txt
+ui/node_modules/
+ui/dist/
+# your own data - stays on your PC
+links.json
+links.json.tmp
+creators.json
+settings.json
