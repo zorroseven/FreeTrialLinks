@@ -19,7 +19,7 @@ import tempfile
 import subprocess
 import urllib.request
 
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 REPO = "zorroseven/FreeTrialLinks"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
 HEADERS = {"User-Agent": "FreeTrialLinks-updater", "Accept": "application/vnd.github+json"}
@@ -98,5 +98,11 @@ start "" "{target}"
 :end
 del "%~f0"
 """)
+    # A PyInstaller app passes its own unpack-folder settings down to what it
+    # starts; the new exe would then think it's part of this (closing) app
+    # and quit at once. Start the helper with a clean environment.
+    env = {k: v for k, v in os.environ.items()
+           if not (k.startswith("_PYI") or k.startswith("_MEI") or k == "PYTHONPATH")}
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
     subprocess.Popen(["cmd", "/c", bat], creationflags=0x08000000,     # CREATE_NO_WINDOW
-                     close_fds=True, cwd=os.path.dirname(target))
+                     close_fds=True, cwd=os.path.dirname(target), env=env)
