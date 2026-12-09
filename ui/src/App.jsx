@@ -366,9 +366,11 @@ export default function App() {
     }
   }
 
-  async function start(only, redo) {
+  // only: just these creators; redo: look again even if saved;
+  // fresh: make a brand-new link even if theirs still has days left
+  async function start(only, redo, fresh) {
     setLogOpen(true)
-    const ok = await call('get_links', only ?? null, !!redo)
+    const ok = await call('get_links', only ?? null, !!redo, !!fresh)
     if (ok) setRunning(true)
     else if (!api()) showToast('Preview only - open the app to talk to Infloww', 'warn')
   }
@@ -421,10 +423,16 @@ export default function App() {
             <button className="btn danger" onClick={() => call('stop')}>{Icon.stop} Stop</button>
           ) : (
             selectedNames.length ? (
-              <button className="btn primary" onClick={() => { start(selectedNames, true); setSelected(new Set()) }}
-                title="Look up only the ticked creators (free accounts are never included)">
-                {Icon.play} Get links for {selectedNames.length} selected
-              </button>
+              <>
+                <button className="btn ghost" onClick={() => setConfirm({ names: selectedNames })}
+                  title="Make brand-new 30-day links for the ticked creators, replacing the ones listed">
+                  {Icon.refresh} Fresh links
+                </button>
+                <button className="btn primary" onClick={() => { start(selectedNames, true); setSelected(new Set()) }}
+                  title="Look up only the ticked creators (free accounts are never included)">
+                  {Icon.play} Get links for {selectedNames.length} selected
+                </button>
+              </>
             ) : (
               <button className="btn primary" onClick={() => start()}
                 title="Every creator without a fresh link (free accounts are skipped)">
@@ -609,19 +617,56 @@ export default function App() {
       {/* confirm */}
       {confirm && (
         <div className="modal-bg" onClick={() => setConfirm(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Get {confirm.name}’s link now?</h3>
-            <p>
-              Only {confirm.name} - nobody else. Uses their “{state.settings.name}” link if it’s still
-              fresh, otherwise makes a new one in Infloww. Leave the mouse alone while it runs.
-            </p>
-            <div className="modal-actions">
-              <button className="btn ghost" onClick={() => setConfirm(null)}>Cancel</button>
-              <button className="btn primary" autoFocus onClick={() => { const c = confirm; setConfirm(null); start([c.name], true) }}>
-                {Icon.play} Get just this one
-              </button>
+          {confirm.names ? (
+            /* fresh links for the ticked creators */
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+              <h3>Make fresh links for {confirm.names.length} creator{confirm.names.length === 1 ? '' : 's'}?</h3>
+              <p>
+                Makes a brand-new 30-day “{state.settings.name}” link in Infloww for{' '}
+                <b>{confirm.names.slice(0, 6).join(', ')}{confirm.names.length > 6 ? ` and ${confirm.names.length - 6} more` : ''}</b>,
+                even if their current one still has days left. The list then shows the new link.
+                The old links aren’t deleted in Infloww, so anyone using them isn’t cut off.
+              </p>
+              <div className="modal-actions">
+                <button className="btn ghost" onClick={() => setConfirm(null)}>Cancel</button>
+                <button className="btn primary" autoFocus onClick={() => {
+                  const n = confirm.names; setConfirm(null); setSelected(new Set()); start(n, true, true)
+                }}>
+                  {Icon.refresh} Make fresh links
+                </button>
+              </div>
             </div>
-          </div>
+          ) : (
+            /* one creator: check again, or replace with a fresh link */
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+              <h3>{confirm.name}</h3>
+              <p>
+                {confirm.link ? (
+                  <>Their link {confirm.status === 'expired' ? 'has expired' : <>has <b>{daysLeft(confirm.expires, now)} days left</b></>}.{' '}</>
+                ) : 'No link yet. '}
+                Only {confirm.name} is done - nobody else. Leave the mouse alone while it runs.
+              </p>
+              <div className="choice-list">
+                <button className="choice" onClick={() => { const c = confirm; setConfirm(null); start([c.name], true) }}>
+                  <span className="choice-icon">{Icon.play}</span>
+                  <span>
+                    <b>Check again</b>
+                    <span className="menu-hint">Uses their “{state.settings.name}” link if it’s still fresh, otherwise makes a new one</span>
+                  </span>
+                </button>
+                <button className="choice accent" autoFocus onClick={() => { const c = confirm; setConfirm(null); start([c.name], true, true) }}>
+                  <span className="choice-icon">{Icon.refresh}</span>
+                  <span>
+                    <b>Make a fresh link</b>
+                    <span className="menu-hint">A brand-new 30-day link replaces this one in the list (the old one keeps working in Infloww)</span>
+                  </span>
+                </button>
+              </div>
+              <div className="modal-actions">
+                <button className="btn ghost" onClick={() => setConfirm(null)}>Cancel</button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

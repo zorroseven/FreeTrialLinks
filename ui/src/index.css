@@ -327,6 +327,15 @@ kbd {
 .modal p { margin: 0 0 20px; color: var(--dim); line-height: 1.5; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
 .modal.wide { width: 560px; }
+.choice-list { display: flex; flex-direction: column; gap: 8px; margin: -4px 0 18px; }
+.choice {
+  display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 10px; text-align: left;
+  background: var(--surface); border: 1px solid var(--border-2); transition: border-color .12s, background .12s;
+}
+.choice:hover, .choice:focus-visible { border-color: var(--accent); background: #1f1f25; outline: 0; }
+.choice b { display: block; margin-bottom: 2px; }
+.choice-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; flex: none; background: var(--border); color: var(--dim); }
+.choice.accent .choice-icon { background: rgba(248, 128, 90, .16); color: var(--accent); }
 .modal code { background: var(--surface); padding: 1px 6px; border-radius: 5px; color: var(--accent); font-size: 12.5px; }
 .code-box {
   width: 100%; height: 130px; resize: none; padding: 10px 12px; border-radius: 10px;

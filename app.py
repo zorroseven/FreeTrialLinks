@@ -332,7 +332,9 @@ class Api:
         self._log("Stopping after the current creator...")
         return True
 
-    def get_links(self, only=None, redo=False):
+    def get_links(self, only=None, redo=False, new=False):
+        """only: just these creators. redo: look them up even if a link is
+        saved. new: make a brand-new link for them even if theirs is fresh."""
         if self.busy():
             return False
         only = list(only) if only else None
@@ -369,7 +371,8 @@ class Api:
             try:
                 with auto.UIAutomationInitializerInThread():
                     done, failed = core.get_links(
-                        only=only, redo=only if (redo and only) else (), log=self._log,
+                        only=only, redo=only if (redo and only) else (),
+                        new=only if (new and only) else (), log=self._log,
                         should_stop=self._stop_flag.is_set, on_link=on_link,
                         on_creators=on_creators, on_progress=on_progress)
                 summary = {"done": len(done), "failed": failed}

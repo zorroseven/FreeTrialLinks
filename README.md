@@ -51,6 +51,10 @@ comes back when it's done. Most creators take about 3–10 seconds.
 - **Just one creator, or a few**: tick their boxes and press **Get links for N
   selected**, or press **↻** on a row to do only that creator. Free accounts
   have no box, so they're never included.
+- **Fresh link**: a link with only a few days left can be swapped for a
+  brand-new 30-day one. Press **↻** on the row → **Make a fresh link**, or tick
+  several and press **Fresh links**. The old link isn't deleted in Infloww, so
+  anyone already using it isn't cut off. It's just no longer listed.
 
 ## Sharing with someone else
 

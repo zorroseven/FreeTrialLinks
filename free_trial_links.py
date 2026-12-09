@@ -578,7 +578,7 @@ class Home:
 # --- the job --------------------------------------------------------------
 
 def get_links(only=None, redo=(), log=print, should_stop=lambda: False, on_link=None,
-              on_creators=None, on_progress=None):
+              on_creators=None, on_progress=None, new=()):
     """For every creator (or just `only`) without a saved, unexpired link:
     find or create the '30 days free trial' link and save it. Creators in
     `redo` get a fresh look even if a link is saved. Returns (done, failed)."""
@@ -602,7 +602,8 @@ def get_links(only=None, redo=(), log=print, should_stop=lambda: False, on_link=
         if missing:
             log("! Not in Infloww's creator box: " + ", ".join(missing))
         creators = [c for c in creators if c.lower() in wanted]
-    redo_l = {r.lower() for r in redo}
+    new_l = {r.lower() for r in new}     # always make a new link for these
+    redo_l = {r.lower() for r in redo} | new_l
     todo = [c for c in creators
             if c.lower() in redo_l or c not in links or is_expired(links[c])]
     log(f"To do ({len(todo)}): {', '.join(todo) or '-'}")
@@ -637,6 +638,8 @@ def get_links(only=None, redo=(), log=print, should_stop=lambda: False, on_link=
             rows = [r for r in home.link_rows() if r[0] == LINK_NAME]
             fresh = [r for r in rows if r[1] and
                      dt.date.fromisoformat(r[1]) + dt.timedelta(days=EXPIRES_AFTER_DAYS) > today]
+            if name.lower() in new_l:
+                fresh = []          # asked for a brand-new link
             made = False
             if not fresh:
                 ok, why = home.create_link()
@@ -709,6 +712,8 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", action="append", default=[], help="just this creator (repeatable)")
     ap.add_argument("--redo", action="store_true", help="look again even if a link is saved")
+    ap.add_argument("--new", action="store_true",
+                    help="with --only: make a brand-new link even if theirs is still fresh")
     ap.add_argument("--list", action="store_true", help="print the saved links")
     args = ap.parse_args()
     if args.list:
@@ -719,7 +724,7 @@ def main():
     try:
         with auto.UIAutomationInitializerInThread():
             get_links(only=args.only or None, redo=args.only if args.redo else (),
-                      log=lambda t: print(t, flush=True))
+                      new=args.only if args.new else (), log=lambda t: print(t, flush=True))
     except RuntimeError as e:
         raise SystemExit(str(e))
 
