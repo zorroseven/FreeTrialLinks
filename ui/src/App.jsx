@@ -173,6 +173,15 @@ export default function App() {
   const [now, setNow] = useState(() => Date.now())
   const [menuOpen, setMenuOpen] = useState(false)
   const [importing, setImporting] = useState(null)   // {text, preview} while the Import window is open
+  const [selected, setSelected] = useState(() => new Set())   // creators ticked for "Get links"
+
+  function toggleSelect(name) {
+    setSelected((s) => {
+      const n = new Set(s)
+      if (n.has(name)) n.delete(name); else n.add(name)
+      return n
+    })
+  }
 
   // re-count the days left every minute (so it ticks over at midnight)
   useEffect(() => {
@@ -303,6 +312,10 @@ export default function App() {
     return [...list.filter((c) => c.status !== 'free'), ...list.filter((c) => c.status === 'free')]
   }, [creators, query, filter])
 
+  // ticked creators that can actually get a link (free accounts never count)
+  const selectedNames = allCreators.filter((c) => selected.has(c.name) && c.status !== 'free').map((c) => c.name)
+  const selectable = shown.filter((c) => c.status !== 'free')
+
   async function copyOne(c) {
     if (!c.link) {
       showToast(c.status === 'free' ? `${c.name} is a free account - no trial link` : `${c.name} has no link yet - press Get links`, 'warn')
@@ -407,9 +420,17 @@ export default function App() {
           {running ? (
             <button className="btn danger" onClick={() => call('stop')}>{Icon.stop} Stop</button>
           ) : (
-            <button className="btn primary" onClick={() => start()}>
-              {Icon.play} Get links{counts.missing ? <span className="badge">{counts.missing}</span> : null}
-            </button>
+            selectedNames.length ? (
+              <button className="btn primary" onClick={() => { start(selectedNames, true); setSelected(new Set()) }}
+                title="Look up only the ticked creators (free accounts are never included)">
+                {Icon.play} Get links for {selectedNames.length} selected
+              </button>
+            ) : (
+              <button className="btn primary" onClick={() => start()}
+                title="Every creator without a fresh link (free accounts are skipped)">
+                {Icon.play} Get links{counts.missing ? <span className="badge">{counts.missing}</span> : null}
+              </button>
+            )
           )}
         </div>
       </header>
@@ -468,7 +489,27 @@ export default function App() {
       {/* list */}
       <section className="list">
         <div className="list-head">
-          <span>Creator</span><span>Free trial link</span><span>Expires</span><span />
+          <span className="who">
+            <Check
+              on={selectable.length > 0 && selectable.every((c) => selected.has(c.name))}
+              some={selectable.some((c) => selected.has(c.name))}
+              disabled={running || !selectable.length}
+              title="Tick everyone shown"
+              onClick={() => setSelected((s) => {
+                const all = selectable.every((c) => s.has(c.name))
+                const n = new Set(s)
+                selectable.forEach((c) => (all ? n.delete(c.name) : n.add(c.name)))
+                return n
+              })}
+            />
+            Creator
+            {selectedNames.length > 0 && (
+              <button className="clear-sel" onClick={() => setSelected(new Set())}>
+                {selectedNames.length} selected · clear
+              </button>
+            )}
+          </span>
+          <span>Free trial link</span><span>Expires</span><span />
         </div>
         <div className="rows">
           {shown.length === 0 && (
@@ -491,6 +532,12 @@ export default function App() {
                 title={c.link ? 'Click to copy' : ''}
               >
                 <div className="who">
+                  <Check
+                    on={selected.has(c.name)}
+                    disabled={running || c.status === 'free'}
+                    title={c.status === 'free' ? 'Free account - no trial link possible' : `Tick ${c.name} to get just their link`}
+                    onClick={() => toggleSelect(c.name)}
+                  />
                   <Avatar name={c.name} dim={c.status === 'free'} />
                   <span className="name">{c.name}</span>
                 </div>
@@ -520,7 +567,7 @@ export default function App() {
                   {c.status !== 'free' && (
                     <button
                       className="icon-btn"
-                      title={`Look up ${c.name} in Infloww again`}
+                      title={`Get ${c.name}'s link now (just this one)`}
                       disabled={running}
                       onClick={() => setConfirm(c)}
                     >
@@ -563,15 +610,15 @@ export default function App() {
       {confirm && (
         <div className="modal-bg" onClick={() => setConfirm(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Look up {confirm.name} again?</h3>
+            <h3>Get {confirm.name}’s link now?</h3>
             <p>
-              Uses their “{state.settings.name}” link if it’s still fresh, otherwise makes a new one
-              in Infloww. Leave the mouse alone while it runs.
+              Only {confirm.name} - nobody else. Uses their “{state.settings.name}” link if it’s still
+              fresh, otherwise makes a new one in Infloww. Leave the mouse alone while it runs.
             </p>
             <div className="modal-actions">
               <button className="btn ghost" onClick={() => setConfirm(null)}>Cancel</button>
               <button className="btn primary" autoFocus onClick={() => { const c = confirm; setConfirm(null); start([c.name], true) }}>
-                {Icon.refresh} Look up
+                {Icon.play} Get just this one
               </button>
             </div>
           </div>
@@ -610,6 +657,19 @@ export default function App() {
       {/* toast */}
       {toast && <div key={toast.id} className={`toast ${toast.kind}`}>{toast.kind === 'ok' && Icon.check}{toast.text}</div>}
     </div>
+  )
+}
+
+function Check({ on, some, disabled, title, onClick }) {
+  return (
+    <button
+      className={`check${on ? ' on' : some ? ' some' : ''}`}
+      disabled={disabled}
+      title={title}
+      onClick={(e) => { e.stopPropagation(); onClick() }}
+    >
+      {on ? Icon.check : some ? <span className="dash" /> : null}
+    </button>
   )
 }
 

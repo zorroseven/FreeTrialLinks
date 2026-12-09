@@ -180,7 +180,7 @@ kbd {
   border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); overflow: hidden;
 }
 .list-head, .row {
-  display: grid; grid-template-columns: 190px minmax(0, 1fr) 190px 170px; align-items: center; gap: 14px;
+  display: grid; grid-template-columns: 220px minmax(0, 1fr) 190px 170px; align-items: center; gap: 14px;
   padding: 0 16px;
 }
 .list-head {
@@ -250,14 +250,32 @@ kbd {
 .menu-label { font-weight: 600; }
 .menu-hint { color: var(--dim); font-size: 12.5px; }
 
+/* selection checkboxes */
+.check {
+  width: 20px; height: 20px; border-radius: 6px; flex: none; display: grid; place-items: center;
+  border: 1.5px solid var(--border-2); background: var(--bg); color: white;
+  transition: background .12s, border-color .12s;
+}
+.check:hover:not(:disabled) { border-color: var(--accent); }
+.check:disabled { opacity: .25; cursor: default; }
+.check.on, .check.some { background: var(--accent); border-color: var(--accent); }
+.check svg { width: 13px; height: 13px; }
+.check .dash { width: 9px; height: 2px; border-radius: 2px; background: white; }
+.list-head .who { display: flex; align-items: center; gap: 11px; }
+.clear-sel {
+  margin-left: 4px; padding: 2px 8px; border-radius: 99px; background: rgba(248, 128, 90, .14);
+  color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: 0; text-transform: none;
+}
+.clear-sel:hover { background: rgba(248, 128, 90, .24); }
+
 .row-actions { display: flex; justify-content: flex-end; gap: 6px; }
 .icon-btn {
   width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; color: var(--dim);
-  opacity: 0; transition: opacity .12s, background .12s, color .12s;
+  opacity: .45; transition: opacity .12s, background .12s, color .12s;
 }
 .row:hover .icon-btn { opacity: 1; }
 .icon-btn:hover:not(:disabled) { background: var(--border); color: var(--text); }
-.icon-btn:disabled { opacity: 0 !important; }
+.icon-btn:disabled { opacity: .15 !important; }
 .copy-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: 96px; height: 34px;
   border-radius: 9px; font-weight: 600; font-size: 13px;

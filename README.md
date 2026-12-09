@@ -48,7 +48,9 @@ comes back when it's done. Most creators take about 3–10 seconds.
 - **Days left** counts down to the day the offer expires (30 days after the
   link was made). Links with 3 or fewer days left turn orange, and expired ones
   turn red. **Get links** replaces expired links.
-- **↻** (when you hover a row) looks that creator up again.
+- **Just one creator, or a few**: tick their boxes and press **Get links for N
+  selected**, or press **↻** on a row to do only that creator. Free accounts
+  have no box, so they're never included.
 
 ## Sharing with someone else
 
